@@ -1,0 +1,25 @@
+title: Service
+tabs:
+  main:
+    display: Main
+    sections:
+      -
+        fields:
+          -
+            handle: title
+            field:
+              type: text
+              required: true
+              validate:
+                - required
+          -
+            handle: icon
+            field:
+              type: text
+              display: Icon Name
+              width: 50
+          -
+            handle: description
+            field:
+              type: textarea
+              display: Description

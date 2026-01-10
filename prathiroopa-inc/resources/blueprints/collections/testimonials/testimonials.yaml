@@ -1,0 +1,23 @@
+title: Testimonial
+tabs:
+  main:
+    display: Main
+    sections:
+      -
+        fields:
+          -
+            handle: title
+            field:
+              type: text
+              display: Client Name
+              required: true
+          -
+            handle: role
+            field:
+              type: text
+              display: Role/Company
+          -
+            handle: quote
+            field:
+              type: textarea
+              display: Quote

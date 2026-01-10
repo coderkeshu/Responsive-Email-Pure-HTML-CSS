@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@source "../views";
+@source "../../content";
+
+@theme {
+    --font-sans: "Inter", sans-serif;
+
+    --color-primary: #1a5f2a;
+    --color-secondary: #4a9c5e;
+    --color-hero: #0f1a0f;
+    --color-content: #f8faf9;
+    --color-dark: #0f1a0f;
+
+    /* Add specific shades if needed for utilities */
+    --color-primary-50: #e8f5e9;
+    --color-primary-100: #c8e6c9;
+    --color-primary-600: #1a5f2a;
+    --color-primary-700: #144a21;
+}
