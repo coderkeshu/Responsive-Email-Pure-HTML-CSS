@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="{{ site:short_locale }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ title ?? site:name }}</title>
+        {{ vite src="resources/js/site.js|resources/css/site.css" }}
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    </head>
+    <body class="bg-[#f8faf9] font-sans text-gray-900 antialiased">
+        <header class="w-full py-6 px-8 flex justify-between items-center bg-white/90 backdrop-blur sticky top-0 z-50 border-b border-gray-100">
+            <nav class="hidden md:flex gap-8 text-sm font-medium text-gray-600">
+                <a href="#" class="hover:text-[#1a5f2a]">Work</a>
+                <a href="#" class="hover:text-[#1a5f2a]">Services</a>
+                <a href="#" class="hover:text-[#1a5f2a]">About</a>
+            </nav>
+
+            <a href="/" class="flex-shrink-0">
+                <img src="/images/logo.jpg" alt="Prathiroopa" class="h-10 w-auto">
+            </a>
+
+            <nav class="hidden md:flex gap-8 text-sm font-medium items-center text-gray-600">
+                <a href="#" class="hover:text-[#1a5f2a]">Process</a>
+                <a href="#" class="hover:text-[#1a5f2a]">Contact</a>
+                <a href="#" class="bg-[#1a5f2a] text-white px-5 py-2.5 rounded-full hover:bg-[#144a21] transition">Start project</a>
+            </nav>
+
+            <button class="md:hidden text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                </svg>
+            </button>
+        </header>
+
+        <main class="min-h-screen">
+            {{ template_content }}
+        </main>
+
+        <footer class="bg-white py-20 text-center border-t border-gray-100">
+            <div class="max-w-4xl mx-auto px-4">
+                <h2 class="text-3xl md:text-4xl font-bold text-[#0f1a0f] mb-8">Ready for your green idea?</h2>
+                <a href="#" class="inline-block bg-[#1a5f2a] text-white px-8 py-3 rounded-full hover:bg-[#144a21] transition mb-16 text-lg font-medium">Start project</a>
+                <p class="text-sm text-gray-400">&copy; {{ now format="Y" }} Prathiroopa. All rights reserved.</p>
+            </div>
+        </footer>
+    </body>
+</html>

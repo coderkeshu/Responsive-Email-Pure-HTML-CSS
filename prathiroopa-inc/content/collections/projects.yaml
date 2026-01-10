@@ -1,0 +1,6 @@
+title: Projects
+route: '/work/{slug}'
+template: project
+layout: layout
+revisions: false
+sort_dir: desc
