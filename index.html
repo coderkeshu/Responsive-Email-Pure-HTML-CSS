@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MODE ARCHITECTS - Home</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand text-uppercase" href="index.html">Mode Architects</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+                <ul class="navbar-nav">
+                    <li class="nav-item"><a class="nav-link active" href="index.html">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="about.html">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="services.html">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="projects.html">Projects</a></li>
+                    <li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section (Based on Home-v2.png) -->
+    <!-- Assuming full screen hero with large image and overlay or split -->
+    <!-- Re-checking logic: Home v2 usually has a strong visual entry. -->
+    <header class="vh-100 position-relative d-flex align-items-center justify-content-center overflow-hidden">
+        <!-- Background Image Placeholder - using a neutral placeholder if local not found, but we should use design_references path if possible or a placeholder -->
+        <div class="position-absolute w-100 h-100" style="background: url('https://placehold.co/1920x1080/e5e5e5/333333?text=Hero+Image') center/cover no-repeat; z-index: -1;"></div>
+
+        <div class="container text-center text-white">
+            <h1 class="display-1 fw-bold mb-4 reveal-text" style="color: #000;">ARCHITECTURAL<br>EXCELLENCE</h1>
+            <p class="lead mb-5 text-dark reveal-text">Crafting spaces that inspire and endure.</p>
+            <a href="projects.html" class="btn btn-outline-dark reveal-text">VIEW PROJECTS</a>
+        </div>
+    </header>
+
+    <!-- Footer -->
+    <footer class="bg-white">
+        <div class="container">
+            <div class="row g-5">
+                <div class="col-lg-4 col-md-6">
+                    <a href="index.html" class="d-block mb-4 text-decoration-none">
+                        <span class="h5 text-uppercase fw-bold text-dark">Mode Architects</span>
+                    </a>
+                    <p class="text-muted">Creating sustainable and innovative architectural solutions for modern living.</p>
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <h5>Menu</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="about.html">About</a></li>
+                        <li><a href="services.html">Services</a></li>
+                        <li><a href="projects.html">Projects</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h5>Contact</h5>
+                    <ul class="list-unstyled text-muted">
+                        <li>123 Architecture Ave</li>
+                        <li>New York, NY 10012</li>
+                        <li class="mt-3"><a href="mailto:hello@modearchitects.com">hello@modearchitects.com</a></li>
+                        <li><a href="tel:+1234567890">+1 (234) 567-890</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h5>Social</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="#">Instagram</a></li>
+                        <li><a href="#">LinkedIn</a></li>
+                        <li><a href="#">Facebook</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="row mt-5 pt-4 border-top">
+                <div class="col-12 text-center text-muted small">
+                    &copy; 2023 Mode Architects. All rights reserved.
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="assets/js/main.js"></script>
+</body>
+</html>
