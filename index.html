@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Try-On & Fashion Synthesis Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- JSZip for Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- FileSaver for Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#09090b', // zinc-950
+                            panel: '#18181b', // zinc-900
+                            border: '#27272a', // zinc-800
+                            accent: '#4f46e5', // indigo-600
+                            accentHover: '#4338ca', // indigo-700
+                            text: '#f4f4f5', // zinc-100
+                            muted: '#a1a1aa', // zinc-400
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+        }
+
+        /* Custom Scrollbar for a more professional look */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+
+        .glass-panel {
+            background: rgba(24, 24, 27, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Utility classes for filter preview */
+        .filter-noir { filter: grayscale(100%) contrast(120%); }
+        .filter-sepia { filter: sepia(80%) contrast(110%); }
+        .filter-vintage { filter: sepia(50%) hue-rotate(-30deg) saturate(140%); }
+        .filter-fade { filter: opacity(80%) contrast(80%) brightness(120%); }
+        .filter-warm { filter: sepia(30%) saturate(150%) hue-rotate(-15deg); }
+        .filter-original { filter: none; }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col font-sans text-sm selection:bg-brand-accent selection:text-white">
+
+    <!-- Top Bar (Minimal) -->
+    <header class="h-12 border-b border-brand-border bg-brand-panel flex items-center justify-between px-4 shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-layer-group text-brand-accent text-lg"></i>
+            <h1 class="font-semibold tracking-wide text-brand-text">MODE STUDIO <span class="text-brand-muted font-normal">| Synthesis Engine v1.2</span></h1>
+        </div>
+        <div class="flex items-center gap-4 text-brand-muted text-xs font-mono">
+            <span>MEM: <span class="text-green-400">1.2GB</span></span>
+            <span>GPU: <span class="text-brand-accent">RTX 4090 (Idle)</span></span>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex overflow-hidden">
+
+        <!-- Left Sidebar: Session History -->
+        <aside id="left-sidebar" class="w-72 border-r border-brand-border bg-brand-panel flex flex-col shrink-0 z-10">
+            <div class="p-3 border-b border-brand-border flex justify-between items-center bg-brand-dark/50">
+                <h2 class="font-semibold text-xs uppercase tracking-wider text-brand-muted"><i class="fa-solid fa-clock-rotate-left mr-2"></i>Session History</h2>
+                <button class="text-brand-muted hover:text-white" title="Clear History"><i class="fa-solid fa-trash-can text-xs"></i></button>
+            </div>
+            <div id="history-container" class="flex-1 overflow-y-auto p-2 flex flex-col gap-2">
+                <!-- History items will be injected here -->
+                <div class="text-center text-brand-muted text-xs mt-10 italic">No previous jobs in this session.</div>
+            </div>
+        </aside>
+
+        <!-- Center: Interactive Viewport -->
+        <section id="center-viewport" class="flex-1 bg-brand-dark relative flex flex-col overflow-hidden">
+
+            <!-- Floating Tab Bridge (Hidden until generated) -->
+            <div id="tab-bridge" class="absolute top-4 left-1/2 transform -translate-x-1/2 z-20 glass-panel rounded-full px-2 py-1.5 hidden flex gap-1 shadow-lg max-w-[80%] overflow-x-auto">
+                <!-- Tabs will be injected here -->
+            </div>
+
+            <!-- Main Canvas Area -->
+            <div class="flex-1 relative flex items-center justify-center overflow-hidden" id="canvas-container" style="cursor: grab;">
+                <div class="absolute inset-0 pattern-dots opacity-5 pointer-events-none" style="background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 20px 20px;"></div>
+
+                <div class="text-center text-brand-muted z-0 transition-opacity duration-300" id="empty-state">
+                    <i class="fa-regular fa-image text-4xl mb-3 opacity-50"></i>
+                    <p>Configure settings and generate a batch to preview.</p>
+                </div>
+
+                <!-- Active Image Container -->
+                <div id="image-wrapper" class="absolute inset-4 z-10 flex items-center justify-center hidden" style="transform-origin: center center;">
+                    <img id="active-image" src="" alt="Generated Preview" class="max-h-full max-w-full object-contain filter-original shadow-2xl pointer-events-none select-none transition-[filter] duration-300">
+                </div>
+
+                <!-- Synthesizing Overlay -->
+                <div id="synthesizing-overlay" class="absolute inset-0 bg-brand-dark/80 backdrop-blur-sm z-30 hidden flex-col items-center justify-center">
+                    <i class="fa-solid fa-circle-notch fa-spin text-brand-accent text-4xl mb-4"></i>
+                    <div class="text-brand-text font-semibold text-lg mb-1 tracking-wide">SYNTHESIZING</div>
+                    <div id="sync-status" class="text-brand-muted text-sm font-mono mb-4">Front (2K)</div>
+                    <div class="w-64 h-1.5 bg-brand-border rounded-full overflow-hidden">
+                        <div id="sync-progress" class="h-full bg-brand-accent w-0 transition-all duration-300"></div>
+                    </div>
+                    <div id="sync-counter" class="text-xs text-brand-muted mt-2 font-mono">0 / 0 assets</div>
+                </div>
+
+                <!-- Zoom Controls Overlay -->
+                <div class="absolute right-4 top-4 z-20 flex flex-col gap-2">
+                    <button class="bg-brand-panel border border-brand-border text-brand-text w-8 h-8 rounded flex items-center justify-center hover:bg-brand-border hover:text-white transition-colors shadow-lg" id="btn-zoom-in" title="Zoom In">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                    <button class="bg-brand-panel border border-brand-border text-brand-text w-8 h-8 rounded flex items-center justify-center hover:bg-brand-border hover:text-white transition-colors shadow-lg" id="btn-zoom-out" title="Zoom Out">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                    <button class="bg-brand-panel border border-brand-border text-brand-text w-8 h-8 rounded flex items-center justify-center hover:bg-brand-border hover:text-white transition-colors shadow-lg" id="btn-zoom-reset" title="Fit to Screen">
+                        <i class="fa-solid fa-expand text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom Floating Post-Processing Bar -->
+            <div id="post-process-bar" class="absolute bottom-6 left-1/2 transform -translate-x-1/2 z-20 w-[90%] max-w-3xl hidden">
+                <div class="glass-panel rounded-xl p-3 shadow-2xl flex flex-col gap-3">
+
+                    <!-- Filters -->
+                    <div class="flex items-center gap-3 overflow-x-auto pb-1 px-1">
+                        <span class="text-[10px] uppercase tracking-wider text-brand-muted font-semibold shrink-0">LUT / Look</span>
+                        <div class="h-4 w-px bg-brand-border shrink-0"></div>
+
+                        <!-- Filter Buttons -->
+                        <button class="filter-btn active shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-brand-accent bg-brand-accent/20 text-white transition-colors" data-filter="filter-original">Original</button>
+                        <button class="filter-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-transparent hover:border-brand-border text-brand-muted hover:text-white transition-colors" data-filter="filter-noir">Noir</button>
+                        <button class="filter-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-transparent hover:border-brand-border text-brand-muted hover:text-white transition-colors" data-filter="filter-sepia">Sepia</button>
+                        <button class="filter-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-transparent hover:border-brand-border text-brand-muted hover:text-white transition-colors" data-filter="filter-vintage">Vintage</button>
+                        <button class="filter-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-transparent hover:border-brand-border text-brand-muted hover:text-white transition-colors" data-filter="filter-fade">Fade</button>
+                        <button class="filter-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-transparent hover:border-brand-border text-brand-muted hover:text-white transition-colors" data-filter="filter-warm">Warm</button>
+
+                        <div class="ml-auto flex gap-2 shrink-0">
+                            <button id="btn-download-active" class="px-3 py-1.5 rounded bg-brand-dark hover:bg-brand-border border border-brand-border text-brand-text text-xs transition-colors" title="Download Current View">
+                                <i class="fa-solid fa-download mr-1"></i> Save Image
+                            </button>
+                            <button id="btn-package-zip" class="px-3 py-1.5 rounded bg-brand-accent hover:bg-brand-accentHover text-white text-xs transition-colors font-medium">
+                                <i class="fa-solid fa-file-zipper mr-1"></i> Package (.zip)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Targeted Reroll -->
+                    <div class="flex gap-2">
+                        <input type="text" id="reroll-prompt" class="flex-1 bg-brand-dark/50 border border-brand-border rounded px-3 py-1.5 text-xs text-brand-text focus:outline-none focus:border-brand-accent placeholder:text-brand-muted/50" placeholder="Correction prompt (e.g. 'Make the jacket color slightly darker navy')">
+                        <button id="btn-reroll" class="bg-brand-dark hover:bg-brand-border border border-brand-border text-brand-text px-4 py-1.5 rounded text-xs transition-colors shrink-0">
+                            <i class="fa-solid fa-rotate-right mr-1 text-brand-accent"></i> Reroll Active
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Configuration Panel -->
+        <aside id="right-sidebar" class="w-80 border-l border-brand-border bg-brand-panel flex flex-col shrink-0 z-10">
+            <div class="p-3 border-b border-brand-border bg-brand-dark/50">
+                <h2 class="font-semibold text-xs uppercase tracking-wider text-brand-muted"><i class="fa-solid fa-sliders mr-2"></i>Parameters</h2>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-6" id="config-container">
+
+                <!-- Asset Inputs -->
+                <div class="space-y-3">
+                    <h3 class="text-xs font-semibold text-brand-text mb-2">Assets</h3>
+                    <div class="border border-brand-border border-dashed rounded bg-brand-dark/30 p-3 text-center cursor-pointer hover:border-brand-accent transition-colors">
+                        <i class="fa-regular fa-user text-brand-muted mb-1"></i>
+                        <div class="text-xs text-brand-text">Base Model</div>
+                        <div class="text-[10px] text-brand-muted">Drop image or click</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="border border-brand-border border-dashed rounded bg-brand-dark/30 p-2 text-center cursor-pointer hover:border-brand-accent transition-colors">
+                            <i class="fa-solid fa-shirt text-brand-muted text-[10px] mb-1"></i>
+                            <div class="text-[10px] text-brand-text">Garment 1</div>
+                        </div>
+                        <div class="border border-brand-border border-dashed rounded bg-brand-dark/30 p-2 text-center cursor-pointer hover:border-brand-accent transition-colors">
+                            <i class="fa-solid fa-shirt text-brand-muted text-[10px] mb-1"></i>
+                            <div class="text-[10px] text-brand-text">Garment 2</div>
+                        </div>
+                        <div class="border border-brand-border border-dashed rounded bg-brand-dark/30 p-2 text-center cursor-pointer hover:border-brand-accent transition-colors">
+                            <i class="fa-solid fa-shirt text-brand-muted text-[10px] mb-1"></i>
+                            <div class="text-[10px] text-brand-text">Garment 3</div>
+                        </div>
+                        <div class="border border-brand-border border-dashed rounded bg-brand-dark/30 p-2 text-center cursor-pointer hover:border-brand-accent transition-colors">
+                            <i class="fa-regular fa-image text-brand-muted text-[10px] mb-1"></i>
+                            <div class="text-[10px] text-brand-text">Custom BG</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Text Prompts -->
+                <div class="space-y-3 border-t border-brand-border pt-4">
+                    <h3 class="text-xs font-semibold text-brand-text mb-2">Prompts</h3>
+                    <div>
+                        <label class="block text-[10px] text-brand-muted mb-1 uppercase tracking-wider">Scene Description</label>
+                        <textarea class="w-full bg-brand-dark border border-brand-border rounded p-2 text-xs focus:outline-none focus:border-brand-accent resize-none h-16" placeholder="e.g. Minimalist concrete studio, dramatic lighting..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-brand-muted mb-1 uppercase tracking-wider">Additional Style</label>
+                        <textarea class="w-full bg-brand-dark border border-brand-border rounded p-2 text-xs focus:outline-none focus:border-brand-accent resize-none h-12" placeholder="e.g. High fashion editorial, 35mm film grain..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Batch Settings -->
+                <div class="space-y-3 border-t border-brand-border pt-4">
+                    <h3 class="text-xs font-semibold text-brand-text mb-2">Batch Settings</h3>
+
+                    <div>
+                        <label class="block text-[10px] text-brand-muted mb-1.5 uppercase tracking-wider">Angles</label>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="checkbox" class="accent-brand-accent angle-checkbox" value="Front" checked>
+                                <span class="group-hover:text-white transition-colors">Front</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="checkbox" class="accent-brand-accent angle-checkbox" value="Back">
+                                <span class="group-hover:text-white transition-colors">Back</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="checkbox" class="accent-brand-accent angle-checkbox" value="Left Profile">
+                                <span class="group-hover:text-white transition-colors">Left Profile</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="checkbox" class="accent-brand-accent angle-checkbox" value="Right Profile">
+                                <span class="group-hover:text-white transition-colors">Right Profile</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="checkbox" class="accent-brand-accent angle-checkbox" value="Close-up">
+                                <span class="group-hover:text-white transition-colors">Close-up</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer group">
+                                <input type="checkbox" class="accent-brand-accent angle-checkbox" value="Fabric Detail">
+                                <span class="group-hover:text-white transition-colors">Fabric Detail</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <label class="block text-[10px] text-brand-muted mb-1.5 uppercase tracking-wider">Resolutions</label>
+                        <div class="grid grid-cols-4 gap-1 text-xs">
+                            <label class="flex items-center justify-center border border-brand-border rounded p-1 cursor-pointer hover:border-brand-muted has-[:checked]:border-brand-accent has-[:checked]:bg-brand-accent/10 transition-all">
+                                <input type="checkbox" class="sr-only res-checkbox" value="1K">
+                                <span>1K</span>
+                            </label>
+                            <label class="flex items-center justify-center border border-brand-border rounded p-1 cursor-pointer hover:border-brand-muted has-[:checked]:border-brand-accent has-[:checked]:bg-brand-accent/10 transition-all">
+                                <input type="checkbox" class="sr-only res-checkbox" value="2K" checked>
+                                <span>2K</span>
+                            </label>
+                            <label class="flex items-center justify-center border border-brand-border rounded p-1 cursor-pointer hover:border-brand-muted has-[:checked]:border-brand-accent has-[:checked]:bg-brand-accent/10 transition-all">
+                                <input type="checkbox" class="sr-only res-checkbox" value="4K">
+                                <span>4K</span>
+                            </label>
+                            <label class="flex items-center justify-center border border-brand-border rounded p-1 cursor-pointer hover:border-brand-muted has-[:checked]:border-brand-accent has-[:checked]:bg-brand-accent/10 transition-all opacity-50">
+                                <input type="checkbox" class="sr-only res-checkbox" value="8K" disabled title="Pro Tier Required">
+                                <span>8K</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Camera Simulator -->
+                <div class="space-y-3 border-t border-brand-border pt-4">
+                    <h3 class="text-xs font-semibold text-brand-text mb-2">Camera Simulator</h3>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] text-brand-muted mb-1 uppercase tracking-wider">Aspect</label>
+                            <select class="w-full bg-brand-dark border border-brand-border rounded p-1.5 text-xs focus:outline-none focus:border-brand-accent">
+                                <option>4:5 (Portrait)</option>
+                                <option>1:1 (Square)</option>
+                                <option>16:9 (Landscape)</option>
+                                <option>9:16 (Story)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-brand-muted mb-1 uppercase tracking-wider">Engine</label>
+                            <select id="engine-select" class="w-full bg-brand-dark border border-brand-border rounded p-1.5 text-xs focus:outline-none focus:border-brand-accent text-brand-accent">
+                                <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                                <option value="gemini-3.1-flash">Gemini 3.1 Flash</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] text-brand-muted mb-1 uppercase tracking-wider">Camera Body</label>
+                        <select class="w-full bg-brand-dark border border-brand-border rounded p-1.5 text-xs focus:outline-none focus:border-brand-accent">
+                            <option>Canon EOS R5 (Full Frame)</option>
+                            <option>Hasselblad X1D (Medium Format)</option>
+                            <option>Sony A7R IV</option>
+                            <option>Leica M11</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-brand-muted mb-1 uppercase tracking-wider">Lens Optics</label>
+                        <select class="w-full bg-brand-dark border border-brand-border rounded p-1.5 text-xs focus:outline-none focus:border-brand-accent">
+                            <option>50mm f/1.4 (Standard)</option>
+                            <option>85mm f/1.2 (Portrait)</option>
+                            <option>35mm f/1.4 (Environmental)</option>
+                            <option>100mm f/2.8 Macro (Detail)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Inclusion Settings -->
+                <div class="space-y-3 border-t border-brand-border pt-4 pb-2">
+                    <h3 class="text-xs font-semibold text-brand-text mb-2">Model Casting</h3>
+                    <div>
+                        <label class="block text-[10px] text-brand-muted mb-1 uppercase tracking-wider">Ethnicity / Profile</label>
+                        <select class="w-full bg-brand-dark border border-brand-border rounded p-1.5 text-xs focus:outline-none focus:border-brand-accent">
+                            <option>Auto (Preserve Base)</option>
+                            <option>Diverse Mix (Batch only)</option>
+                            <option>East Asian</option>
+                            <option>South Asian</option>
+                            <option>Black / African Descent</option>
+                            <option>Caucasian</option>
+                            <option>Hispanic / Latin</option>
+                            <option>Middle Eastern</option>
+                        </select>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="p-4 border-t border-brand-border bg-brand-panel shrink-0 shadow-[0_-4px_10px_rgba(0,0,0,0.2)] z-10">
+                <div class="flex justify-between items-center mb-2 text-xs">
+                    <span class="text-brand-muted">Estimated Jobs:</span>
+                    <span id="job-count" class="font-mono text-brand-accent font-semibold">1</span>
+                </div>
+                <button id="btn-generate" class="w-full bg-brand-accent hover:bg-brand-accentHover text-white font-medium py-2 px-4 rounded transition-colors flex justify-center items-center gap-2 shadow-lg shadow-brand-accent/20">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Generate Batch</span>
+                </button>
+            </div>
+        </aside>
+
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
